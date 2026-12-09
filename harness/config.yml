@@ -83,14 +83,18 @@ default:
 
 ant:
   console_log: console.log
+  # Like Node, a script file runs wrapped in a CJS function scope.
+  # Pass it via stdin to run at true global scope.
+  redirect_stdin: true
   prelude:
     - code: 'var print = console.log.bind(console);'
   stderr_replace_re:
-    # /tmp/foo.js:232:5
+    # [stdin]:232:5 (or /tmp/foo.mjs:232:5 for modules)
     # 229 |   assert.throws(
     #         ^^^^^^
-    - '^[^ :]+\.m?js:[0-9]+(:[0-9]+)?(\n *[0-9]+ *[|].*)+\n *\^+': '<SOURCE>'
-    - '<SOURCE>\nError: ': 'Test262Error: '
+    - '^(?:Uncaught \(in promise\) )?(?:\[stdin\]|[^ :]+\.m?js):[0-9]+(?::[0-9]+)?(?:\n *[0-9]+ *[|].*)+\n *\^+\n': ''
+    # Test262Error { message: 'obj should have an own property decodeURI' }
+    - "^(?:Uncaught \\(in promise\\) )?Test262Error \\{[\\n ]+message: (['\"])(.*)\\1[\\n ]+\\}$": 'Test262Error: \2'
 
 asynkron:
   timeout_sec: 20
